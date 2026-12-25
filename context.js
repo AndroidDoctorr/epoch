@@ -1,7 +1,7 @@
 // Optional timeline tools. All positions use the same no-year-zero axis as the cards.
 ;(()=>{
-const kinds=['Early humans','Civilizations','Lifetimes','Conflicts']
-const inks=['#596f40','#246969','#855387','#aa4d2e']
+const kinds=['Early humans','Civilizations','Lifetimes','Conflicts','Movements']
+const inks=['#596f40','#246969','#855387','#aa4d2e','#356994']
 const range=r=>date(r.start)+' – '+(r.end===2026?'present':date(r.end))
 const distance=(a,b)=>Math.abs(axis(a)-axis(b))
 const years=n=>num(n)+(n===1?' year':' years')
@@ -136,7 +136,7 @@ $('#spanList').onclick=spanList
 function spanInfo(r,back){
  const items=all().filter(e=>e.y>=r.start&&e.y<=r.end)
  openPanel('<small style="color:'+inks[r.kind]+'">'+kinds[r.kind]+' · '+r.region+'</small><h2>'+r.name+'</h2><strong>'+range(r)+'</strong><p>About '+years(distance(r.start,r.end))+' between these dates. '+(r.kind===0?'Fossil dates are rounded. Ranges reflect known evidence.':r.kind===1?'These broad periods can include interruptions and changes in territory.':'Dates are shown to the year. Some are approximate.')+'</p>'+
- '<a href="'+r.url+'" target="_blank" rel="noopener">Source · '+new URL(r.url).hostname.replace('www.','')+' ↗</a><div class="row"><button id="fitRange" class="dark">Show full span</button><button class="box" id="startRange">Start</button><button class="box" id="endRange">End</button></div><div id="within"></div>')
+ '<a href="'+r.url+'" target="_blank" rel="noopener">Reading · '+new URL(r.url).hostname.replace('www.','')+' ↗</a><div class="row"><button id="fitRange" class="dark">Show full span</button><button class="box" id="startRange">Start</button><button class="box" id="endRange">End</button></div><div id="within"></div>')
  if(back){
   const b=document.createElement('button')
   b.textContent='← Back'
@@ -192,7 +192,19 @@ window.eventContext=e=>{
  $('#fromEvent').onclick=()=>measure(e)
  if(overlaps.length){
   box.insertAdjacentHTML('beforeend','<small>Spanning '+eventDate(e)+' · approximate</small>')
-  for(const r of overlaps)box.append(spanRow(r,()=>detail(e)))
+  const ranked=overlaps.sort((a,b)=>(a.end-a.start)-(b.end-b.start))
+  const first=[],rest=[],regions=new Set()
+  for(const r of ranked){
+   if(first.length<5&&!regions.has(r.region)){first.push(r);regions.add(r.region)}
+   else rest.push(r)
+  }
+  for(const r of first)box.append(spanRow(r,()=>detail(e)))
+  if(rest.length){
+   const more=document.createElement('details')
+   more.innerHTML='<summary>Show '+rest.length+' more overlapping spans</summary>'
+   for(const r of rest)more.append(spanRow(r,()=>detail(e)))
+   box.append(more)
+  }
  }
  if(other.length){
   box.insertAdjacentHTML('beforeend','<small>Nearby in time · within '+years(windowYears)+'</small>')

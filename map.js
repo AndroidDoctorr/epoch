@@ -3,7 +3,7 @@ const frames=[-123000,-10000,-8000,-5000,-4000,-3000,-2000,-1500,-1000,-700,-500
 let moments=[...new Set([...frames,...routes.map(r=>r[0]),...sites.map(r=>r[0])])].sort((a,b)=>a-b)
 const canvas=$('#earth'),ctx=canvas.getContext('2d'),info=$('#mapInfo'),slider=$('#years'),tip=$('#tip')
 const palette=['#bf7353','#6a9a89','#d1a256','#8597ac','#b98996','#93a264','#9a86ab','#5e9eac','#d79775','#aaa06c','#89a9bf','#bd825f']
-const active={regions:true,flows:true,places:true,labels:true}
+const active={regions:true,flows:true,trade:true,places:true,labels:true}
 let open=false,year,frame,current=[],spots=[],tracks=[],hit=[],timer,speed=1,selected=null,mode='',query=''
 let w,h,unit,lon=10,lat=15,z=1,raf,failed=false
 const cache=new Map(),loading=new Set()
@@ -136,10 +136,20 @@ window.syncMap=y=>{
  if(!inClio(year))loadFrame(frame);refresh()
  return true
 }
+const enabledRoute=r=>r.trade?active.trade:active.flows
+window.openRoute=e=>{
+ const id=e.route.trade?'trade':'flows'
+ if(!active[id])$('#'+id).click()
+ go(e.y,eventStep(e.y),e.id)
+ switchMode(true)
+ inspect(e.route,true)
+}
 function refresh(){
  if(!open)return
  let msg=!active.regions?'Territories hidden':inClio(year)?'Cliopatria · '+current.length+' records':failed?'Map unavailable':!frame?'No territory snapshot':!cache.has(frame)?'Loading map…':frame===2026?'Modern reference · Natural Earth':'Snapshot · '+date(frame)
- if(active.flows&&tracks.length)msg+='   ·   '+tracks.length+' migration'+(tracks.length===1?'':'s')
+ const moving=tracks.filter(r=>!r.trade).length
+ if(active.flows&&moving)msg+='   ·   '+moving+' migration'+(moving===1?'':'s')
+ if(active.trade&&tracks.length>moving)msg+='   ·   '+(tracks.length-moving)+' trade'
  if(active.places&&spots.length)msg+='   ·   '+spots.length+' site'+(spots.length===1?'':'s')
  if(!frame&&!spots.length&&!tracks.length)msg='No features for this date · Next stop '+date(moments.find(t=>t>year))
  $('#status').textContent=msg
@@ -194,8 +204,10 @@ function draw(){
   }
   ctx.restore()
  }
- for(let n of copies){
-  if(active.flows)for(let r of tracks)for(let points of r[5]){
+ // Trade legs crossing the date line may start in the neighboring world copy.
+ const visibleRoutes=tracks.filter(enabledRoute)
+ for(let n of new Set(copies.flatMap(c=>[c-360,c,c+360]))){
+  for(let r of visibleRoutes)for(let points of r[5]){
    let p=new Path2D(),u,v,a
    for(let i=0;i<points.length;i+=2){
     let x=X(n+points[i]),y=Y(points[i+1])
@@ -203,12 +215,12 @@ function draw(){
     u=x;v=y
    }
    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4.2;ctx.strokeStyle='#fffef7b8';ctx.stroke(p)
-   ctx.setLineDash([6,5]);ctx.strokeStyle=selected===r?'#b05331':'#15476a';ctx.lineWidth=2.3;ctx.stroke(p)
-   ctx.translate(u,v);ctx.rotate(a);ctx.beginPath();ctx.moveTo(3,0);ctx.lineTo(-9,-5);ctx.lineTo(-7,0);ctx.lineTo(-9,5);ctx.closePath();ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.restore()
+   ctx.setLineDash(r.trade?[2,4]:[6,5]);ctx.strokeStyle=selected===r?'#b05331':r.trade?'#8c5611':'#15476a';ctx.lineWidth=2.3;ctx.stroke(p)
+   if(!r.trade){ctx.translate(u,v);ctx.rotate(a);ctx.beginPath();ctx.moveTo(3,0);ctx.lineTo(-9,-5);ctx.lineTo(-7,0);ctx.lineTo(-9,5);ctx.closePath();ctx.fillStyle=ctx.strokeStyle;ctx.fill()}ctx.restore()
    hit.push({r,p})
-   if((z>1.5||!frame)&&points===r[5][0])label(r[2],u,v-15,13,'#17415a')
+   if((selected===r||z>1.5||!frame)&&points===r[5][0])label(r[2],u,v-15,13,r.trade?'#754311':'#17415a')
   }
-  if(active.places)for(let r of spots){
+  if(active.places&&copies.includes(n))for(let r of spots){
    let x=X(n+r[3]),y=Y(r[4]),p=new Path2D()
    p.arc(x,y,selected===r?7:5,0,Math.PI*2);ctx.fillStyle='#ac402a';ctx.fill(p);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke(p)
    hit.push({r,p});label(r[2],x,y-15,14)
@@ -284,9 +296,9 @@ function show(html){
  $('.dismiss').onclick=clear;info.scrollTop=0
 }
 function listItems(){
- let items=[...(active.flows?tracks:[]),...(active.places?spots:[]),...(active.regions?current.slice().sort((a,b)=>a.name.localeCompare(b.name)):[])]
+ let items=[...tracks.filter(enabledRoute),...(active.places?spots:[]),...(active.regions?current.slice().sort((a,b)=>a.name.localeCompare(b.name)):[])]
  let matches=items.filter(r=>(r.name||r[2]).toLowerCase().includes(query.toLowerCase()))
- let list=$('#mapList');list.innerHTML=matches.map((r,i)=>'<button data-i="'+i+'"><i style="--c:'+(r.fill||(tracks.includes(r)?'#15476a':'#ac402a'))+'"></i>'+esc(r.name||r[2])+'</button>').join('')||'<p>No matching features at this date. Try another year or layer.</p>'
+ let list=$('#mapList');list.innerHTML=matches.map((r,i)=>'<button data-i="'+i+'"><i style="--c:'+(r.fill||(r.trade?'#8c5611':tracks.includes(r)?'#15476a':'#ac402a'))+'"></i>'+esc(r.name||r[2])+'</button>').join('')||'<p>No matching features at this date. Try another year or layer.</p>'
  list.onclick=e=>{let b=e.target.closest('button');if(b)inspect(matches[+b.dataset.i],true)}
 }
 function catalogue(){
@@ -307,7 +319,7 @@ function inspect(r,focus=false){
   html+='<p>Regions can overlap. A cultural range does not imply state control or exclusive occupation.</p><a target="_blank" rel="noopener" href="'+(inClio(year)?'https://github.com/Seshat-Global-History-Databank/cliopatria':frame===2026?'https://www.naturalearthdata.com/':'https://github.com/aourednik/historical-basemaps')+'">Map source ↗</a>'
  }else{
   let flow=tracks.includes(r),src=flow?r[3]:r[5]
-  html='<small>'+(flow?'Schematic migration':'Archaeological site')+'</small><h2>'+title+'</h2><b>c. '+date(r[0])+(flow?' – '+date(r[1]):'')+'</b><p>'+esc(flow?r[4]:r[6])+'</p><a target="_blank" rel="noopener" href="'+(papers[src]||src)+'">Read the evidence ↗</a>'
+  html='<small>'+(r.trade?'Schematic trade network':flow?'Schematic migration':'Archaeological site')+'</small><h2>'+title+'</h2><b>c. '+date(r[0])+(flow?' – '+date(r[1]):'')+'</b><p>'+esc(flow?r[4]:r[6])+'</p><a target="_blank" rel="noopener" href="'+(papers[src]||src)+'">Read the evidence ↗</a>'
  }
  show('<button class="back">‹ Map index</button><div>'+html+'</div><div class="row"><button class="box" id="locateMap">Zoom to feature</button></div>')
  $('.back').onclick=catalogue
@@ -323,7 +335,7 @@ function inspect(r,focus=false){
   let side=w>760?370:0
   z=clamp(Math.min((w-side)/(dx+6),h/(dy+6)/1.14)*.78/Math.min(w/361,h/168),1,18)
   lon=x-side/(2*z*Math.min(w/361,h/168));lat=-y
-  if(!side)clear()
+  if(!side){mode='';info.replaceChildren()}
   requestDraw()
  }
  if(focus)$('#locateMap').click()
@@ -332,7 +344,7 @@ function inspect(r,focus=false){
 $('#catalog').onclick=catalogue
 $('#sources').onclick=()=>{
  stop()
- openPanel('<h2>Reading the map</h2><p><b>Colored areas</b> show states, peoples and cultural regions. Dotted edges indicate especially uncertain outlines. Colors help separate neighbors. Blank land means no named area in this dataset.</p><p><b>Dashed blue arrows</b> summarize broad movements. Select an arrow or red site marker for its evidence. Site dates and display windows are approximate.</p><p><b>Time</b> advances one available map or evidence date at a time. Intervals vary. Between maps, the last available snapshot stays visible with its own date. Modern coastlines are fixed, even when sea levels differed.</p><p>54 snapshots adapted from André Ourednik and contributors, <a target="_blank" href="https://github.com/aourednik/historical-basemaps">Historical Basemaps</a> (<a href="maps/LICENSE.txt" target="_blank">GPL v3</a>). Geometry simplified and rounded. The collection is a work in progress. Some names and classifications reflect older scholarship.</p><p>Coastlines and the modern reference use <a target="_blank" href="https://www.naturalearthdata.com/">Natural Earth</a>, 1:50m. Modern borders are illustrative and may be disputed.</p><p>Use the arrow keys to step, Space to play or pause, and + or − to zoom the map.</p>')
+ openPanel('<h2>Reading the map</h2><p><b>Colored areas</b> show states, peoples and cultural regions. Dotted edges indicate especially uncertain outlines. Colors help separate neighbors. Blank land means no named area in this dataset.</p><p><b>Ochre dots</b> connect selected trading hubs. Goods could move in either direction through many hands. The lines show broad networks and may cross land or water away from the actual route.</p><p><b>Dashed blue arrows</b> summarize broad movements. Select an arrow or red site marker for its evidence. Site dates and display windows are approximate.</p><p><b>Time</b> advances one available map or evidence date at a time. Intervals vary. Between maps, the last available snapshot stays visible with its own date. Modern coastlines are fixed, even when sea levels differed.</p><p>54 snapshots adapted from André Ourednik and contributors, <a target="_blank" href="https://github.com/aourednik/historical-basemaps">Historical Basemaps</a> (<a href="maps/LICENSE.txt" target="_blank">GPL v3</a>). Geometry simplified and rounded. The collection is a work in progress. Some names and classifications reflect older scholarship.</p><p>Coastlines and the modern reference use <a target="_blank" href="https://www.naturalearthdata.com/">Natural Earth</a>, 1:50m. Modern borders are illustrative and may be disputed.</p><p>Use the arrow keys to step, Space to play or pause, and + or − to zoom the map.</p>')
 }
 for(let id in active){
  let button=$('#'+id)

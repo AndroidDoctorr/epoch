@@ -11,16 +11,33 @@ function icon(k,w=18){return '<svg aria-hidden="true" width="'+w+'" height="'+w+
 for(let k of ['search','saved','add','out','in'])$('#'+k).insertAdjacentHTML('afterbegin',icon(k==='in'?'add':k,k==='saved'||k==='search'?21:17))
 $('#jump').innerHTML=icon('jump',16)+'<span>Jump to</span>'+icon('down',15)
 $('#hint').innerHTML=icon('drag',17)+' Drag to explore <b>·</b>'+icon('mouse',16)+' Scroll to zoom'
-const names=['Civilizations','Technology','Culture','Migrations','Environment'],colors=['#b15032','#277578','#89568f','#476cb0','#678045']
+const names=['Civilizations','Technology','Culture','Migrations','Environment','Daily Life','Religion & ideas','Trade','Human species'],colors=['#b15032','#277578','#89568f','#476cb0','#678045','#aa6718','#7053a0','#116f91','#785045']
 const eras=[['Early humans',-2000000,200000],['Stone Age',-100000,10000],['Neolithic',-10000,1000],['Bronze Age',-3300,200],['Iron Age',-1200,100],['Classical',-500,100],['Middle Ages',500,100],['Early modern',1500,25],['Modern',1800,20]]
 const steps=[1,2,5,10,20,25,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000]
 const read=k=>JSON.parse(localStorage.getItem('epoch-'+k)||'[]'), save=(k,v)=>localStorage.setItem('epoch-'+k,JSON.stringify(v))
 let custom=read('custom'), saved=read('saved'),layer=-1,center=-2600,step=200,preferred='',pixels=1,shown=[]
-const all=()=>events.concat(custom).sort((a,b)=>a.y-b.y),filtered=()=>all().filter(e=>layer<0||layer===e.l)
+const all=()=>events.concat(custom).sort((a,b)=>a.y-b.y),filtered=()=>all().filter(e=>layer<0||layer===e.l||layer===e.theme)
 const num=n=>Math.abs(n).toLocaleString('en-US'),date=y=>num(y||1)+(y<0?' BCE':' CE'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const baseImage=e=>e.textOnly?null:e.id.startsWith('u')?'contours.svg':'images/'+e.p+'.webp',img=e=>covers.get(e.id)||baseImage(e),dot=i=>'<i style="--c:'+colors[i]+'"></i>'
 const era=y=>eras.findLastIndex(a=>a[1]<=y)
 $('nav').innerHTML=['All layers',...names].map((n,i)=>'<button data-l="'+(i-1)+'">'+(i?dot(i-1):icon('layers',16))+n+'</button>').join('')
+const menu=document.createElement('button')
+menu.id='layerMenu'
+menu.title='Browse layers'
+menu.setAttribute('aria-label','Browse all timeline layers')
+menu.innerHTML=icon('layers',17)+icon('down',12)
+menu.onclick=()=>{
+ openPanel('<h2>Explore a layer</h2><div id="themes"></div>')
+ for(const button of document.querySelectorAll('nav [data-l]')){
+  const i=+button.dataset.l
+  const choice=document.createElement('button')
+  choice.className='result'
+  choice.innerHTML=button.innerHTML+'<span>'+(i===layer?'✓ · ':'')+all().filter(e=>i<0||e.l===i||e.theme===i).length+'</span>'
+  choice.onclick=()=>{dialog.close();button.click();button.scrollIntoView({block:'nearest',inline:'center'})}
+  $('#themes').append(choice)
+ }
+}
+$('nav').prepend(menu)
 $('#track').innerHTML=eras.map(([n],i)=>'<button data-era="'+i+'" style="--c:'+['#958470','#9d8156','#8e963f','#bf603a','#a47859','#7e6485','#597693','#518982','#426347'][i]+'">'+n+'</button>').join('')
 const axis=y=>y>0?y-1:y, calendar=t=>t>=0?t+1:t
 // Pinching changes the scale continuously. Labels still use the standard tick steps.
@@ -51,11 +68,11 @@ function eventStep(y){
  return y>=1400?10:25
 }
 function focusEvent(e){
- if(layer!==e.l)layer=-1
+ if(layer!==e.l&&layer!==e.theme)layer=-1
  go(e.y,e.textOnly?eventStep(e.y):eras[era(e.y)][2],e.id)
 }
 const landmarks=new Set(['h1','e0','e1','e2','e4','e5','e7','e8','e9','e10','e11','e13','e18','e20','e31','e33','e40','e43','e46','e48','h14','h144','h25','h60','h160','h100','h111'])
-const eventDate=e=>(e.prehistoric||e.id==='h160'?'c. ':'')+date(e.y)
+const eventDate=e=>(e.approx||e.prehistoric||e.id==='h160'?'c. ':'')+date(e.y)
 // Build the two rows once in date space. No viewport position is involved.
 // Add detail between existing anchors as the minimum date spacing shrinks.
 // A card's row and the distance to its earlier neighbors never change on pan.
@@ -127,13 +144,14 @@ function updateCard(parts,e,lane,w,h,gap,excerpt){
   }
  }
  const {card,stem}=parts
- if(parts.art!==art||parts.excerpt!==excerpt){
+ if(parts.art!==art||parts.excerpt!==excerpt||parts.layer!==layer){
+  parts.layer=layer
   parts.art=art
   parts.excerpt=excerpt
   card.className=art?'card':'card text-card'
   const media=art?'<img draggable="false" alt="" src="'+art+'">':''
   const note=!art&&excerpt?'<span class="excerpt">'+esc(e.body)+'</span>':''
-  card.innerHTML=media+'<span class="caption"><span class="meta"><i></i>'+eventDate(e)+' &nbsp;·&nbsp; '+names[e.l]+'</span><span class="title">'+esc(e.title)+'</span>'+note+'</span>'
+  card.innerHTML=media+'<span class="caption"><span class="meta"><i></i>'+eventDate(e)+' &nbsp;·&nbsp; '+(layer===e.theme?names[layer]:names[e.l])+'</span><span class="title">'+esc(e.title)+'</span>'+note+'</span>'
  }
  card.style.setProperty('--w',w+'px')
  card.style.setProperty('--h',h+'px')
@@ -235,7 +253,7 @@ function render(){
  $('#period').textContent=eras[a][0]
  $('#scale').textContent=(step>=1000?step/1000+'k':step)+' yr'+(step===1?'':'s')
  $('#out').disabled=pixels<=tickPixels(steps.at(-1));$('#in').disabled=pixels>=tickPixels(1)
- document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('active',+b.dataset.l===layer);b.setAttribute('aria-pressed',+b.dataset.l===layer)})
+ document.querySelectorAll('nav [data-l]').forEach(b=>{b.classList.toggle('active',+b.dataset.l===layer);b.setAttribute('aria-pressed',+b.dataset.l===layer)})
  let b=$('[data-era="'+a+'"]')
  document.querySelectorAll('#track button').forEach((t,i)=>{t.classList.toggle('current',t===b);t.title=date(eras[i][1])+' – '+date(eras[i+1]?.[1]||2026)})
  $('#marker').style.left=b.offsetLeft+b.offsetWidth*(center-eras[a][1])/((eras[a+1]?.[1]||2026)-eras[a][1])-2+'px'
@@ -243,9 +261,15 @@ function render(){
  drawTicks(W,interval)
  drawCards(W,H,w,h)
  window.renderContext?.(W,H)
+ window.drawTrend?.()
 }
-$('nav').onclick=e=>{let b=e.target.closest('button');if(b){stopZoom();layer=+b.dataset.l;preferred='';render()}}
-$('#home').onclick=()=>{layer=-1;go(-2600,200)}
+$('nav').onclick=e=>{let b=e.target.closest('[data-l]');if(b){stopZoom();layer=+b.dataset.l;preferred=''
+ const subset=filtered()
+ if(layer>=5&&subset.length&&!subset.some(e=>Math.abs(axis(e.y)-center)*pixels<field.clientWidth*.45)){
+  const near=subset.reduce((a,b)=>Math.abs(axis(a.y)-center)<Math.abs(axis(b.y)-center)?a:b)
+  go(near.y,eventStep(near.y),near.id)
+ }else render()}}
+$('#home').onclick=()=>{$('nav').scrollLeft=0;layer=-1;go(-2600,200)}
 // Smooth wheel bursts as a single change of scale. Keep the date under
 // the pointer fixed, including when a second wheel event arrives mid-zoom.
 let motion=null,animationFrame=0
@@ -347,15 +371,15 @@ dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 const searchText=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f,’']/g,'').trim()
 function browse(only=false,nearby=null){
 let kind='everything'
-openPanel('<h2>'+(nearby?'Nearby events':only?'Bookmarks':'Search history')+'</h2><input placeholder="Search events, places or years" id="query">'+(only||nearby?'':'<div class="row"><button id="everything" class="dark">All events</button><button id="recent" class="box">New events</button><button id="textOnly" class="box">Text only</button></div>')+'<div id="results"></div>')
+openPanel('<h2>'+(nearby?'Nearby events':only?'Bookmarks':'Search history')+'</h2><input placeholder="Search events, places or years" id="query">'+(only||nearby?'':'<div class="row"><button id="everything" class="dark">All events</button><button id="recent" class="box">New events</button><button id="illustrated" class="box">Illustrated</button><button id="textOnly" class="box">Text only</button></div>')+'<div id="results"></div>')
 function results(){
  let q=searchText($('#query').value)
- let matches=(nearby||all()).filter(e=>(kind==='everything'||(kind==='recent'?e.id.startsWith('h'):e.textOnly))&&(!only||saved.includes(e.id))&&searchText([e.title,e.place,e.body,names[e.l],e.y<=-3500?'prehistory prehistoric':'',date(e.y)].join(' ')).includes(q))
+ let matches=(nearby||all()).filter(e=>(kind==='everything'||(kind==='illustrated'?!!img(e):kind==='recent'?/^(x|life)/.test(e.id):e.textOnly))&&(!only||saved.includes(e.id))&&searchText([e.title,e.place,e.body,names[e.l],names[e.theme],e.y<=-3500?'prehistory prehistoric':'',date(e.y)].join(' ')).includes(q))
  if(q)matches.sort((a,b)=>Number(searchText(b.title).includes(q))-Number(searchText(a.title).includes(q)))
  $('#results').innerHTML=matches.map(e=>'<button class="result" data-id="'+e.id+'">'+(img(e)?'<img loading="lazy" width="60" height="42" style="object-fit:cover;border-radius:5px" alt="" src="'+img(e)+'">':dot(e.l))+''+esc(e.title)+'<span>'+eventDate(e)+'</span></button>').join('')||'<p>'+(only&&!q?'Open an event and select Bookmark to save it here.':'No matching events.')+'</p>'
 }
 if($('#recent')){
- const options=['everything','recent','textOnly']
+ const options=['everything','recent','illustrated','textOnly']
  for(const key of options)$('#'+key).onclick=()=>{
   kind=key
   for(const k of options)$('#'+k).className=k===kind?'dark':'box'
@@ -396,6 +420,14 @@ async function detail(e,index){
  }
  $('#book').onclick=()=>{saved=book?saved.filter(id=>id!==e.id):saved.concat(e.id);save('saved',saved);detail(e,index)}
  $('#locate').onclick=()=>{focusEvent(e);dialog.close()}
+ if(e.l===5)$('#panel strong').insertAdjacentHTML('afterend','<p class="age-note">Daily Life · An illustrative scene from one community. Households varied by wealth, work and location.</p>')
+ if(e.route){
+  const link=document.createElement('button')
+  link.className='box'
+  link.textContent='Explore route on map'
+  link.onclick=()=>{dialog.close();window.openRoute(e)}
+  $('#locate').parentElement.append(link)
+ }
  window.eventContext?.(e)
  const related=connections.get(e.id)
  if(related){
