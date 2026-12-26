@@ -1,22 +1,94 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Epoch — A timeline of human history</title><link rel="stylesheet" href="style.css?v=9d9b8ed7d6"><link rel="stylesheet" href="map.css?v=b781c0d0d7"><link rel="stylesheet" href="context.css?v=68531ffb8a"><link rel="stylesheet" href="explore.css?v=69362d690a"></head>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Epoch: A timeline of human history</title>
+    <link rel="stylesheet" href="style.css?v=9d9b8ed7d6">
+    <link rel="stylesheet" href="map.css?v=b781c0d0d7">
+    <link rel="stylesheet" href="context.css?v=68531ffb8a">
+    <link rel="stylesheet" href="explore.css?v=69362d690a">
+</head>
+
 <body>
-<header><button id="home" title="Reset timeline"><svg width="40" height="38" viewBox="0 0 40 38" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M2 25a18 18 0 1 1 36 0M7 25a13 13 0 1 1 26 0M12 25a8 8 0 1 1 16 0M17 25a3 3 0 1 1 6 0M1 25H39M5 30H35M11 35H29"/></svg>Epoch</button>
-<button class="box" id="switchMap"></button><nav></nav><div id="mapLayers"><button id="regions">Territories</button><button id="flows">Migrations</button><button id="trade">Trade</button><button id="places">Sites</button><button id="labels">Labels</button></div><aside><button id="search" aria-label="Search history" title="Search history (/)"></button><button id="saved" aria-label="Bookmarks" title="Bookmarks"></button><button class="dark" id="add"><span>Add event</span></button></aside></header>
-<main>
-<section><button id="jump" class="box">Jump to</button><div id="focus"><div id="date"></div><small id="period"></small></div><div id="zoom" class="box"><button id="out" title="Zoom out" aria-label="Zoom out"></button><button id="scale" title="Choose a scale"></button><button id="in" title="Zoom in" aria-label="Zoom in"></button></div></section>
-<div id="field" aria-label="Timeline. Drag to move. Pinch, scroll or use plus and minus to zoom."><div id="ticks"></div><div id="cards"></div></div>
-<div id="hint"></div>
-</main>
-<div id="atlas">
-<div id="mapArea">
-<canvas id="earth" aria-label="Historical world map. Drag to pan, scroll to change year."></canvas>
-<div id="mapTools"><button id="catalog">Browse</button><button id="mapData">Map data</button><button id="sources">Sources</button></div>
-<div id="mapZoom"><button id="closer" title="Zoom in on geography">+</button><button id="farther" title="Zoom out of geography">−</button><button id="fit" title="Show whole world">◎</button></div>
-<div id="tip"></div><div id="mapInfo"></div>
-<div id="key"><span id="status"></span><span id="guide">Scroll through time · Drag to pan · Ctrl + scroll to zoom</span></div>
-</div>
-<div id="transport"><div id="playback"><button id="prevFrame" aria-label="Previous map">❮</button><button id="play" aria-label="Play through time">▶</button><button id="nextFrame" aria-label="Next map">❯</button><button id="speed">1×</button></div><button id="yearJump" title="Jump to a year"></button><div id="scrub"><input id="years" type="range" min="0" aria-label="Map dates"><div id="rangeNames"></div></div></div>
-</div><footer><div id="track"></div><div id="marker"></div></footer>
-<dialog><button id="close" aria-label="Close">×</button><div id="panel"></div></dialog>
-<script src="events.js?v=c944524421"></script><script src="milestones.js?v=25878e1de1"></script><script src="discoveries.js?v=d24e09fb59"></script><script src="expansion.js?v=015368b15f"></script><script src="finds.js?v=83a0d13555"></script><script src="photographs.js?v=bc30aa7d67"></script><script src="localphotos.js?v=1401dd40de"></script><script src="reading.js?v=e7c0615b00"></script><script src="gestures.js?v=d7168a531d"></script><script src="app.js?v=87fd1c78ed"></script><script src="coasts.js?v=37d78d3de3"></script><script src="evidence.js?v=8e50eedcb7"></script><script src="cliopatria.js?v=4547cae214"></script><script src="exchange.js?v=2592a118a3"></script><script src="map.js?v=dee23b3041"></script><script src="durations.js?v=6405cd390e"></script><script src="periods.js?v=507242113b"></script><script src="context.js?v=e9728ee845"></script><script src="records.js?v=049fdf35db"></script><script src="trends.js?v=3db9464bab"></script></body></html>
+    <header><button id="home" title="Reset timeline"><svg width="40" height="38" viewBox="0 0 40 38" fill="none"
+                stroke="currentColor" stroke-width="2.1">
+                <path
+                    d="M2 25a18 18 0 1 1 36 0M7 25a13 13 0 1 1 26 0M12 25a8 8 0 1 1 16 0M17 25a3 3 0 1 1 6 0M1 25H39M5 30H35M11 35H29" />
+            </svg>Epoch</button>
+        <button class="box" id="switchMap"></button>
+        <nav></nav>
+        <div id="mapLayers"><button id="regions">Territories</button><button id="flows">Migrations</button><button
+                id="trade">Trade</button><button id="places">Sites</button><button id="labels">Labels</button></div>
+        <aside><button id="search" aria-label="Search history" title="Search history (/)"></button><button id="saved"
+                aria-label="Bookmarks" title="Bookmarks"></button><button class="dark" id="add"><span>Add
+                    event</span></button></aside>
+    </header>
+    <main>
+        <section><button id="jump" class="box">Jump to</button>
+            <div id="focus">
+                <div id="date"></div><small id="period"></small>
+            </div>
+            <div id="zoom" class="box"><button id="out" title="Zoom out" aria-label="Zoom out"></button><button
+                    id="scale" title="Choose a scale"></button><button id="in" title="Zoom in"
+                    aria-label="Zoom in"></button></div>
+        </section>
+        <div id="field" aria-label="Timeline. Drag to move. Pinch, scroll or use plus and minus to zoom.">
+            <div id="ticks"></div>
+            <div id="cards"></div>
+        </div>
+        <div id="hint"></div>
+    </main>
+    <div id="atlas">
+        <div id="mapArea">
+            <canvas id="earth" aria-label="Historical world map. Drag to pan, scroll to change year."></canvas>
+            <div id="mapTools"><button id="catalog">Browse</button><button id="mapData">Map data</button><button
+                    id="sources">Sources</button></div>
+            <div id="mapZoom"><button id="closer" title="Zoom in on geography">+</button><button id="farther"
+                    title="Zoom out of geography">−</button><button id="fit" title="Show whole world">◎</button></div>
+            <div id="tip"></div>
+            <div id="mapInfo"></div>
+            <div id="key"><span id="status"></span><span id="guide">Scroll through time · Drag to pan · Ctrl + scroll to
+                    zoom</span></div>
+        </div>
+        <div id="transport">
+            <div id="playback"><button id="prevFrame" aria-label="Previous map">❮</button><button id="play"
+                    aria-label="Play through time">▶</button><button id="nextFrame"
+                    aria-label="Next map">❯</button><button id="speed">1×</button></div><button id="yearJump"
+                title="Jump to a year"></button>
+            <div id="scrub"><input id="years" type="range" min="0" aria-label="Map dates">
+                <div id="rangeNames"></div>
+            </div>
+        </div>
+    </div>
+    <footer>
+        <div id="track"></div>
+        <div id="marker"></div>
+    </footer>
+    <dialog><button id="close" aria-label="Close">×</button>
+        <div id="panel"></div>
+    </dialog>
+    <script src="events.js?v=c944524421"></script>
+    <script src="milestones.js?v=25878e1de1"></script>
+    <script src="discoveries.js?v=d24e09fb59"></script>
+    <script src="expansion.js?v=015368b15f"></script>
+    <script src="finds.js?v=83a0d13555"></script>
+    <script src="photographs.js?v=bc30aa7d67"></script>
+    <script src="localphotos.js?v=1401dd40de"></script>
+    <script src="reading.js?v=e7c0615b00"></script>
+    <script src="gestures.js?v=d7168a531d"></script>
+    <script src="app.js?v=87fd1c78ed"></script>
+    <script src="coasts.js?v=37d78d3de3"></script>
+    <script src="evidence.js?v=8e50eedcb7"></script>
+    <script src="cliopatria.js?v=4547cae214"></script>
+    <script src="exchange.js?v=2592a118a3"></script>
+    <script src="map.js?v=dee23b3041"></script>
+    <script src="durations.js?v=6405cd390e"></script>
+    <script src="periods.js?v=507242113b"></script>
+    <script src="context.js?v=e9728ee845"></script>
+    <script src="records.js?v=049fdf35db"></script>
+    <script src="trends.js?v=3db9464bab"></script>
+</body>
+
+</html>
