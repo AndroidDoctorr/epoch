@@ -1,6 +1,6 @@
 // Append-only IDs preserve bookmarks and attached photographs across updates.
 ;(()=>{
-const additions=`-790000|1|Keeping a fire alive|Jordan Valley|Concentrations of burned flint and plant remains suggest repeated use of fire. Gathering fuel and tending embers could extend a day of cooking and work.|Fish cooked by the lake|https://humanorigins.si.edu/evidence/behavior/hearths-shelters/fire-altered-stone-tools
+const additions=`-398000|1|Making sparks at Barnham|Suffolk, England|A patch of heated sediment, fire-cracked flints and pieces of iron pyrite suggest people could make fire here. Striking pyrite with flint produces sparks that can ignite dry tinder.|Fires by the lake|https://www.nhm.ac.uk/press-office/press-releases/groundbreaking-discovery-shows-humans-were-making-fire-350-000-y.html
 -100000|6|When did language emerge?|Africa and Eurasia|Speech leaves no fossils. Anatomy, shared symbols and complex tools offer different clues, but none can date a first conversation. This marker is a discussion point.|Engraved ochre
 -55000|3|Crossing open water|Wallacea|Even when seas were lower, reaching Sahul required water crossings. The boats themselves have vanished. Rafts and dugouts are possibilities.|Reaching Sahul
 -38000|1|Clothes that fit|Eurasia|Scrapers and awls let people shape hides into garments before surviving eyed needles become common. The cut and fastening of early clothing remain uncertain.|Sewing for winter
@@ -80,7 +80,7 @@ const additions=`-790000|1|Keeping a fire alive|Jordan Valley|Concentrations of 
 1859|1|Sewers beneath London|England|Joseph Bazalgette’s intercepting sewers divert waste downstream from the crowded center. Large public works change the risks of drinking river water.|Drains beneath the streets
 1861|0|A kingdom of Italy|Turin|A parliament declares a unified Kingdom of Italy after war and popular campaigns. Venice and Rome join later.|German unification
 1861|1|Microbes and contamination|France|Pasteur shows that broth in a curved-neck flask can remain clear while exposed to air if dust stays out. Further work links particular microbes to disease.|A drop of water
-1862|1|Pasteurization|France|Controlled heating limits spoilage in drinks such as wine. Applying related methods to milk later reduces the spread of infections.|Microbes and contamination
+1865|1|Pasteurization|France|Louis Pasteur filed a patent application for preserving wine by controlled heating. Related methods later helped limit the spread of infections through milk.|Microbes and contamination|https://www.pasteur.fr/sites/default/files/imported/2022-06/20220602_dp-bicentenaire-pasteur.pdf#page=15
 1865|0|Abolition in the United States|United States|The Thirteenth Amendment abolishes slavery and involuntary servitude except as punishment for crime. Freedom brings new struggles over land, labor and citizenship.|American Civil War
 1867|1|Antiseptic surgery|Glasgow|Joseph Lister publishes results from treating wounds with carbolic acid. Reducing contamination makes recovery after surgery safer.|Microbes and contamination
 1870|2|Schooling becomes public policy|England and Wales|The Education Act creates school boards where provision is inadequate. Compulsory attendance follows in 1880, changing the balance between childhood work and school.|Reading spectacles

@@ -2,10 +2,10 @@
 // Coordinates alternate longitude and latitude. Goods and people often changed carriers.
 ;(()=>{
 const silk='https://www.unesco.org/en/silk-roads/about-silk-roads'
-function route(start,end,title,article,paths){
+function route(start,end,title,article,paths,description){
  const e=byTitle.get(title)
  const url=article.startsWith('https:')?article:'https://en.wikipedia.org/wiki/'+article
- const r=[start,end,title,url,e.body+' Lines connect selected hubs schematically. Exchanges could run in both directions and change over time.',paths]
+ const r=[start,end,title,url,(description||e.body)+' Lines connect selected hubs schematically. Exchanges could run in both directions and change over time.',paths]
  r.trade=true
  if(e.y>=start&&e.y<=end)e.route=r
  routes.push(r)
@@ -27,7 +27,7 @@ route(1400,1533,'The Inca road network','https://whc.unesco.org/en/list/1459/',[
 route(1493,1800,'The Columbian Exchange','https://www.worldhistory.org/Columbian_Exchange/',[[-6,36,-16,28,-40,23,-70,19,-79,22],[-70,19,-65,30,-42,38,-25,38,-9,39]])
 route(1565,1815,'A Pacific return route','Manila_galleon',[[121,14.5,126,13,140,33,172,38,201,39,237,37,250,23,260,16.8]])
 route(1882,1914,'Cold cargo','Dunedin_(ship)',[[171,-46,190,-51,245,-54,293,-57,309,-39,335,0,347,39,355,50]])
-route(1966,2026,'A container goes from truck to ship','Containerization',[[121,31,124,26,115,18,104,1,96,6,78,6,52,12,43,12,35,24,32.5,30,32.3,32,16,35,-5.5,36,-10,39,-6,49,4,52],[4,52,1,51,-10,49,-35,48,-60,43,-74,40.6]])
+route(1966,2026,'A container goes from truck to ship','Containerization',[[121,31,124,26,115,18,104,1,96,6,78,6,52,12,43,12,35,24,32.5,30,32.3,32,16,35,-5.5,36,-10,39,-6,49,4,52],[4,52,1,51,-10,49,-35,48,-60,43,-74,40.6]],'Regular transatlantic container services began in 1966. The lines show examples of the wider network that developed later, including routes through the Suez Canal.')
 // The 1956 demonstration voyage predates the later global network.
 route(1956,1956,'A container goes from truck to ship','SS_Ideal_X',[[-74,40.7,-73,39,-75,35,-79,30,-80,25,-82,24,-85,26,-94,28,-95,29.7]])
 for(const [event,routeTitle] of [['Bantu language expansion','Bantu language expansion'],['The Great Migration','The Great Migration'],['The transatlantic slave trade','Forced Atlantic crossings'],['Crossing open water','Crossings to Sahul']]){

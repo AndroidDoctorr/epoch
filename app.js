@@ -17,8 +17,38 @@ const steps=[1,2,5,10,20,25,50,100,200,500,1000,2000,5000,10000,20000,50000,1000
 const read=k=>JSON.parse(localStorage.getItem('epoch-'+k)||'[]'), save=(k,v)=>localStorage.setItem('epoch-'+k,JSON.stringify(v))
 let custom=read('custom'), saved=read('saved'),layer=-1,center=-2600,step=200,preferred='',pixels=1,shown=[]
 const all=()=>events.concat(custom).sort((a,b)=>a.y-b.y),filtered=()=>all().filter(e=>layer<0||layer===e.l||layer===e.theme)
-const num=n=>Math.abs(n).toLocaleString('en-US'),date=y=>num(y||1)+(y<0?' BCE':' CE'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const baseImage=e=>e.textOnly?null:e.id.startsWith('u')?'contours.svg':'images/'+e.p+'.webp',img=e=>covers.get(e.id)||baseImage(e),dot=i=>'<i style="--c:'+colors[i]+'"></i>'
+const num=n=>Math.abs(n).toLocaleString('en-US'),date=y=>(Math.abs(y)<10000?Math.abs(y||1):num(y))+(y<0?' BCE':' CE'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const illustration=e=>e.textOnly?null:e.id.startsWith('u')?'contours.svg':'images/'+e.p+'.webp'
+const photoEvents=new Map(events.filter(e=>photographs.has(e.id)).map(e=>[new URL(photographs.get(e.id).src,document.baseURI).href,e]))
+const retryPhoto=new Map()
+window.addEventListener('online',()=>retryPhoto.clear())
+function baseImage(e){
+ const photo=photographs.get(e.id)
+ if(photo&&(navigator.onLine||photo.src.startsWith('images/'))&&!(retryPhoto.get(e.id)>Date.now()))return photo.src
+ return illustration(e)
+}
+function credit(e,shown){
+ const p=photographs.get(e.id)
+ if(!p)return 'AI illustration · interpretive'
+ const label=shown?'Photograph':illustration(e)?'AI illustration<br>See photograph':'See photograph'
+ return label+' · <a target="_blank" rel="noopener noreferrer" href="'+p.page+'">'+esc(p.caption)+'</a> · '+esc(p.author)+' · <a target="_blank" rel="noopener noreferrer" href="'+p.terms+'">'+p.license+'</a>'
+}
+// A failed remote image must never replace a personal attachment or break the panel.
+document.addEventListener('error',event=>{
+ const node=event.target
+ if(!(node instanceof HTMLImageElement))return
+ const e=photoEvents.get(node.src)
+ if(!e)return
+ retryPhoto.set(e.id,Date.now()+60000)
+ const fallback=illustration(e)
+ if(node.classList.contains('hero')){
+  node.nextElementSibling.querySelector('small').innerHTML=credit(e,false)
+  node.alt=e.title
+ }
+ if(fallback)node.src=fallback
+ else node.remove()
+},true)
+const img=e=>covers.get(e.id)||baseImage(e),dot=i=>'<i style="--c:'+colors[i]+'"></i>'
 const era=y=>eras.findLastIndex(a=>a[1]<=y)
 $('nav').innerHTML=['All layers',...names].map((n,i)=>'<button data-l="'+(i-1)+'">'+(i?dot(i-1):icon('layers',16))+n+'</button>').join('')
 const menu=document.createElement('button')
@@ -374,7 +404,7 @@ let kind='everything'
 openPanel('<h2>'+(nearby?'Nearby events':only?'Bookmarks':'Search history')+'</h2><input placeholder="Search events, places or years" id="query">'+(only||nearby?'':'<div class="row"><button id="everything" class="dark">All events</button><button id="recent" class="box">New events</button><button id="illustrated" class="box">Illustrated</button><button id="textOnly" class="box">Text only</button></div>')+'<div id="results"></div>')
 function results(){
  let q=searchText($('#query').value)
- let matches=(nearby||all()).filter(e=>(kind==='everything'||(kind==='illustrated'?!!img(e):kind==='recent'?/^(x|life)/.test(e.id):e.textOnly))&&(!only||saved.includes(e.id))&&searchText([e.title,e.place,e.body,names[e.l],names[e.theme],e.y<=-3500?'prehistory prehistoric':'',date(e.y)].join(' ')).includes(q))
+ let matches=(nearby||all()).filter(e=>(kind==='everything'||(kind==='illustrated'?!!img(e):kind==='recent'?/^(x|life|f-)/.test(e.id):!img(e)))&&(!only||saved.includes(e.id))&&searchText([e.title,e.place,e.body,names[e.l],names[e.theme],e.y<=-3500?'prehistory prehistoric':'',date(e.y)].join(' ')).includes(q))
  if(q)matches.sort((a,b)=>Number(searchText(b.title).includes(q))-Number(searchText(a.title).includes(q)))
  $('#results').innerHTML=matches.map(e=>'<button class="result" data-id="'+e.id+'">'+(img(e)?'<img loading="lazy" width="60" height="42" style="object-fit:cover;border-radius:5px" alt="" src="'+img(e)+'">':dot(e.l))+''+esc(e.title)+'<span>'+eventDate(e)+'</span></button>').join('')||'<p>'+(only&&!q?'Open an event and select Bookmark to save it here.':'No matching events.')+'</p>'
 }
@@ -404,14 +434,23 @@ async function cover(id,files){
 }
 database.then(async db=>{let r=db.transaction('images').objectStore('images').openCursor();r.onsuccess=()=>{let c=r.result;if(c){cover(c.key,c.value);c.continue()}else if(covers.size)render()}}).catch(()=>{})
 let preview
+function readingLinks(e){
+ const links=[e.additionalReading,e.url].filter(Boolean)
+ if(!links.length)return ''
+ return '<div class="reading"><small>Further reading</small>'+links.map(url=>{
+  const publisher=new URL(url).hostname.replace(/^www[.]/,'')
+  return '<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(publisher)+' ↗</a>'
+ }).join('')+'</div>'
+}
 async function detail(e,index){
  let files=[]
  try{files=await photos(e.id)}catch{}
  if(index==null)index=files.length
  if(preview)URL.revokeObjectURL(preview)
  let src=index?(preview=URL.createObjectURL(files[index-1])):baseImage(e),book=saved.includes(e.id)
- const hero=src?'<img class="hero" alt="'+esc(e.title)+'" src="'+src+'"><div class="row"><small style="font-size:10px;letter-spacing:1px">'+(index?'Attachment '+index+' of '+files.length:e.id.startsWith('u')?'Personal event':'AI illustration · interpretive')+'</small>'+(files.length>(e.textOnly?1:0)?'<button id="prev" aria-label="Previous image">←</button><button id="next" aria-label="Next image">→</button>':'')+(index?'<button id="remove">Remove</button>':'')+'</div>':''
- openPanel(hero+'<div class="meta" style="--c:'+colors[e.l]+'">'+dot(e.l)+eventDate(e)+' · '+names[e.l]+'</div><h2>'+esc(e.title)+'</h2><strong>'+esc(e.place)+'</strong><p>'+esc(e.body)+'</p>'+(e.url?'<a target="_blank" rel="noopener" href="'+e.url+'">Further reading ↗</a>':'')+'<div class="row"><button class="dark" id="locate">View on timeline</button><button id="book">'+icon('saved')+(book?'Bookmarked ✓':'Bookmark')+'</button></div><button class="box" id="attach">+ Attach image</button> <button id="prompt">Image prompt</button><input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp"><div id="extra"></div><p style="font-size:12px">Dates and regional era boundaries are approximate. Images and personal events stay in this browser.</p>'+(e.id.startsWith('u')?'<button id="del">Delete event</button>':''))
+ const photo=photographs.get(e.id),shown=!!photo&&photo.src===src
+ const hero=src||photo?(src?'<img class="hero" alt="'+esc(shown?photo.caption:e.title)+'" src="'+src+'">':'')+'<div class="row"><small style="font-size:12px;line-height:1.5">'+(index?'Attachment '+index+' of '+files.length:e.id.startsWith('u')?'Personal event':credit(e,shown))+'</small>'+(files.length>(e.textOnly&&!photo?1:0)?'<button id="prev" aria-label="Previous image">←</button><button id="next" aria-label="Next image">→</button>':'')+(index?'<button id="remove">Remove</button>':'')+'</div>':''
+ openPanel(hero+'<div class="meta" style="--c:'+colors[e.l]+'">'+dot(e.l)+eventDate(e)+' · '+names[e.l]+'</div><h2>'+esc(e.title)+'</h2><strong>'+esc(e.place)+'</strong><p>'+esc(e.body)+'</p>'+readingLinks(e)+'<div class="row"><button class="dark" id="locate">View on timeline</button><button id="book">'+icon('saved')+(book?'Bookmarked ✓':'Bookmark')+'</button></div><button class="box" id="attach">+ Attach image</button> <button id="prompt">Image prompt</button><input hidden type="file" id="file" accept="image/png,image/jpeg,image/webp"><div id="extra"></div><p style="font-size:12px">Dates and regional era boundaries are approximate. Your attachments and personal events stay in this browser.</p>'+(e.id.startsWith('u')?'<button id="del">Delete event</button>':''))
  if(e.prehistoric){
   const age=document.createElement('p')
   age.className='age-note'
@@ -463,7 +502,7 @@ async function detail(e,index){
  $('#file').onchange=async ev=>{let f=ev.target.files[0];if(!f)return
  try{await validate(f);let data=await photos(e.id,files.concat(f));cover(e.id,data);render();detail(e)}catch{alert('Could not save this image. Check the file format and available browser storage.')}}
  if($('#prev')){
-  const first=e.textOnly?1:0
+  const first=e.textOnly&&!photo?1:0
   $('#prev').onclick=()=>detail(e,index===first?files.length:index-1)
   $('#next').onclick=()=>detail(e,index===files.length?first:index+1)
  }

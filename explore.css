@@ -46,3 +46,8 @@ main.trending{--range:95px}
 }
 @media(max-height:640px){main.trending{--range:70px}}
 @media(max-height:480px){main.trending{--range:60px}body:not(.mapping) header{padding-block:2px;gap:1px}nav button{padding-block:5px}}
+
+.reading{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin:14px 0;line-height:1.6}
+.reading small{color:#666457;letter-spacing:.08em}
+.reading a{font-size:13px;overflow-wrap:anywhere;text-underline-offset:3px}
+@media(max-width:680px){#panel:has(.contextRow)>.hero{width:calc(100% + 34px);margin:-23px -17px 12px}}
